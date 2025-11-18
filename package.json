@@ -1,8 +1,11 @@
 {
-  "name": "israeli-bank-mcp",
-  "version": "1.0.0",
+  "name": "@iflow-mcp/israeli-bank-mcp",
+  "version": "1.0.1",
   "description": "A project for managing Israeli bank accounts and transactions.",
   "main": "build/server.js",
+  "bin": {
+    "israeli-bank-mcp": "build/server.js"
+  },
   "scripts": {
     "start": "ts-node src/server.ts",
     "build": "tsc && chmod 755 build/server.js",

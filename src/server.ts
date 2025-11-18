@@ -1,6 +1,7 @@
+#!/usr/bin/env node
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { CompanyTypes, createScraper, ScraperOptions, ScraperCredentials, SCRAPERS } from 'israeli-bank-scrapers';
+import { CompanyTypes, createScraper, ScraperOptions, SCRAPERS } from 'israeli-bank-scrapers';
 import { z } from "zod";
 
 // Create an MCP server
@@ -65,7 +66,7 @@ server.tool(
       };
 
       const scraper = createScraper(options);
-      const scrapeResult = await scraper.scrape(credentials as ScraperCredentials);
+      const scrapeResult = await scraper.scrape(credentials as any);
 
       if (scrapeResult.success) {
         return {
@@ -101,61 +102,6 @@ server.tool(
   }
 );
 
-// Add a tool for 2FA authentication
-server.tool(
-  "two-factor-auth",
-  {
-    bankId: z.enum(Object.values(CompanyTypes) as [string, ...string[]]),
-    phoneNumber: z.string(),
-    action: z.enum(["trigger", "get-token"]),
-    otpCode: z.string().optional()
-  },
-  async ({ bankId, phoneNumber, action, otpCode }) => {
-    try {
-      const validBankIds = new Set(Object.values(CompanyTypes));
-      if (!validBankIds.has(bankId as unknown as CompanyTypes)) {
-        throw new Error(`Invalid bank ID: ${bankId}`);
-      }
-
-      const scraper = createScraper({
-        companyId: bankId as unknown as CompanyTypes,
-        startDate: new Date()
-      });
-
-      if (action === "trigger") {
-        await scraper.triggerTwoFactorAuth(phoneNumber);
-        return {
-          content: [{
-            type: "text",
-            text: JSON.stringify({ success: true, message: "2FA code sent" })
-          }]
-        };
-      } else if (action === "get-token" && otpCode) {
-        const result = await scraper.getLongTermTwoFactorToken(otpCode);
-        return {
-          content: [{
-            type: "text",
-            text: JSON.stringify(result)
-          }]
-        };
-      } else {
-        throw new Error("Invalid action or missing OTP code");
-      }
-    } catch (error) {
-      return {
-        content: [{
-          type: "text",
-          text: JSON.stringify({
-            error: "UNKNOWN_ERROR",
-            message: error instanceof Error ? error.message : "Unknown error occurred"
-          })
-        }],
-        isError: true
-      };
-    }
-  }
-);
-
 // Start the server
 const transport = new StdioServerTransport();
-server.connect(transport).catch(console.error); 
+server.connect(transport).catch(console.error);
